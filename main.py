@@ -1,12 +1,42 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from config import load_config
 from models import ChatRequest, ChatResponse
-from providers import MockProvider
+from providers import create_provider
 from routing import PercentageRouter, RoundRobinRouter
 
 
 app = FastAPI()
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    request: Request,
+    exception: RequestValidationError,
+):
+    # Convert Pydantic validation errors into a simple client response.
+    errors = []
+
+    for error in exception.errors():
+        field = str(error["loc"][-1])
+        message = error["msg"]
+
+        errors.append(
+            {
+                "field": field,
+                "message": message,
+            }
+        )
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "Invalid request",
+            "details": errors,
+        },
+    )
 
 
 config = load_config()
@@ -14,10 +44,7 @@ config = load_config()
 providers = []
 
 for llm in config["llms"]:
-    provider = MockProvider(
-        name=llm["name"],
-        model=llm["model"],
-    )
+    provider = create_provider(llm)
     providers.append(provider)
 
 
@@ -44,7 +71,7 @@ def home():
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+async def chat(request: ChatRequest) -> ChatResponse:
     provider = router.select()
     answer = provider.chat(request.prompt)
 
