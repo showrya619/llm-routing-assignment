@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
 
+from config import load_config
+
 
 app = FastAPI()
 
@@ -33,11 +35,16 @@ class MockProvider:
         return f"[{self.model}] Mock answer to: {prompt}"
 
 
-providers = [
-    MockProvider(name="mock-smart", model="smart-model"),
-    MockProvider(name="mock-fast", model="fast-model"),
-    MockProvider(name="mock-small", model="small-model"),
-]
+config = load_config()
+
+providers = []
+
+for llm in config["llms"]:
+    provider = MockProvider(
+        name=llm["name"],
+        model=llm["model"],
+    )
+    providers.append(provider)
 
 
 class RoundRobinRouter:
