@@ -15,4 +15,8 @@ llms:
     api_key: not-required
 
 routing:
-  strategy: round_robin
+  strategy: percentage
+  weights:
+    mock-smart: 60
+    mock-fast: 30
+    mock-small: 10

@@ -1,3 +1,5 @@
+import random
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
 
@@ -58,7 +60,39 @@ class RoundRobinRouter:
         return provider
 
 
-router = RoundRobinRouter(providers)
+class PercentageRouter:
+    def __init__(
+        self,
+        providers: list[MockProvider],
+        weights: list[int],
+    ):
+        self.providers = providers
+        self.weights = weights
+
+    def select(self) -> MockProvider:
+        selected = random.choices(
+            self.providers,
+            weights=self.weights,
+            k=1,
+        )
+        return selected[0]
+
+
+routing_strategy = config["routing"]["strategy"]
+
+if routing_strategy == "round_robin":
+    router = RoundRobinRouter(providers)
+elif routing_strategy == "percentage":
+    configured_weights = config["routing"]["weights"]
+    weights = []
+
+    for provider in providers:
+        weight = configured_weights[provider.name]
+        weights.append(weight)
+
+    router = PercentageRouter(providers, weights)
+else:
+    raise ValueError(f"Unknown routing strategy: {routing_strategy}")
 
 
 @app.get("/")
