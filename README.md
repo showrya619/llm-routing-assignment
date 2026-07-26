@@ -64,9 +64,6 @@ Each LLM needs:
 - A `model`
 - An `api_key`
 
-The mock provider does not use its API key. In a real application, secrets
-should come from environment variables or a secret manager.
-
 ## Round-robin routing
 
 Round robin selects every LLM one by one:
@@ -84,7 +81,7 @@ mock-smart → mock-fast → mock-small → mock-smart
 
 ## Percentage routing
 
-Percentage routing selects LLMs using weighted random selection:
+Percentage routing selects LLMs using random weights:
 
 ```yaml
 routing:
@@ -95,7 +92,7 @@ routing:
     mock-small: 10
 ```
 
-The weights must:
+Weights should:
 
 - Include every configured LLM name
 - Be greater than zero
